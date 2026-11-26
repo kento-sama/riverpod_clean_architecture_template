@@ -48,7 +48,7 @@ void renameProject(Directory root, String name) {
   pubspec.writeAsStringSync(pubspecText);
 
   for (final directoryName in const ['lib', 'test', 'tool', 'bin']) {
-    final directory = Directory('${root.path}${separator}$directoryName');
+    final directory = Directory('${root.path}$separator$directoryName');
     if (!directory.existsSync()) continue;
     for (final file
         in directory
@@ -110,11 +110,11 @@ void _renameIdeMetadata(Directory root, String oldName, String newName) {
     }
 
     if (newBaseName != null) {
-      entity.renameSync('${root.path}${separator}$newBaseName.iml');
+      entity.renameSync('${root.path}$separator$newBaseName.iml');
     }
   }
 
-  final ideaDirectory = Directory('${root.path}${separator}.idea');
+  final ideaDirectory = Directory('${root.path}$separator.idea');
   if (!ideaDirectory.existsSync()) return;
   for (final entity in ideaDirectory.listSync(
     recursive: true,

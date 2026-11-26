@@ -11,14 +11,15 @@ class ApiEndpoints {
   static const refreshTokenField = 'refresh_token';
 
   static const users = '/users';
-  static String user(String id) => '$users/$id';
+  static String user(String id) => '$users/${Uri.encodeComponent(id)}';
   static String userRoles(String id) => '${user(id)}/roles';
   static String userPermissions(String id) => '${user(id)}/permissions';
 
   static const roles = '/roles';
-  static String role(String id) => '$roles/$id';
+  static String role(String id) => '$roles/${Uri.encodeComponent(id)}';
   static String rolePermissions(String id) => '${role(id)}/permissions';
 
   static const permissions = '/permissions';
-  static String permission(String id) => '$permissions/$id';
+  static String permission(String id) =>
+      '$permissions/${Uri.encodeComponent(id)}';
 }

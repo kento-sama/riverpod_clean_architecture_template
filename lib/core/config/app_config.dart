@@ -11,4 +11,3 @@ abstract class AppConfig {
   )
   static const String baseUrl = _AppConfig.baseUrl;
 }
-  
