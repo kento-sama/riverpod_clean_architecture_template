@@ -1,0 +1,39 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:__package__/core/data/providers.dart';
+import 'package:__package__/features/__snake__/data/datasources/__snake___remote_data_source.dart';
+import 'package:__package__/features/__snake__/data/repositories/__snake___repository_impl.dart';
+import 'package:__package__/features/__snake__/domain/entities/__snake__.dart';
+import 'package:__package__/features/__snake__/domain/repositories/__snake___repository.dart';
+import 'package:__package__/features/__snake__/domain/usecases/__snake___use_cases.dart';
+
+final __camel__RepositoryProvider = Provider<__pascal__Repository>(
+  (ref) => __pascal__RepositoryImpl(
+    __pascal__RemoteDataSource(ref.watch(dioProvider)),
+  ),
+);
+
+final __camel__ControllerProvider =
+    AsyncNotifierProvider<__pascal__Controller, List<__pascal__Entity>>(
+      __pascal__Controller.new,
+    );
+
+class __pascal__Controller extends AsyncNotifier<List<__pascal__Entity>> {
+  @override
+  Future<List<__pascal__Entity>> build() =>
+      Load__pascal__(ref.read(__camel__RepositoryProvider))();
+
+  Future<void> create(String name) async {
+    await Create__pascal__(ref.read(__camel__RepositoryProvider))(name);
+    state = AsyncData(await build());
+  }
+
+  Future<void> updateItem(String id, String name) async {
+    await Update__pascal__(ref.read(__camel__RepositoryProvider))(id, name);
+    state = AsyncData(await build());
+  }
+
+  Future<void> delete(String id) async {
+    await Delete__pascal__(ref.read(__camel__RepositoryProvider))(id);
+    state = AsyncData(await build());
+  }
+}
