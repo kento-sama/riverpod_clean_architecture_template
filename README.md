@@ -212,12 +212,13 @@ state.
 The 2FA flow supports:
 
 1. An OTP challenge after password login for users who already enabled 2FA.
-2. Authenticator setup, followed by code confirmation to activate 2FA.
+2. Authenticator setup by scanning an `otpauth://` QR code or entering the
+   Base32 secret manually, followed by code confirmation to activate 2FA.
 3. Password-and-OTP confirmation to deactivate 2FA.
 4. Password confirmation, plus an OTP when active, to delete the account.
 
 The Flutter app does not generate or verify OTPs. Laravel owns validation,
-challenge-token expiration, token issuance, secret encryption, and recovery
+challenge-token expiration, token issuance, secret encryption, and support-led recovery
 code protection. See
 [docs/laravel-api-contract.md](docs/laravel-api-contract.md) for the request and
 response shapes.

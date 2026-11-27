@@ -158,11 +158,13 @@ Authenticated users begin activation with `POST /auth/2fa/setup`. It returns:
 {
   "data": {
     "secret": "BASE32-AUTHENTICATOR-SECRET",
-    "provisioning_uri": "otpauth://totp/Example:user@example.test?secret=...",
-    "recovery_codes": ["single-use-code-1", "single-use-code-2"]
+    "provisioning_uri": "otpauth://totp/Example:user@example.test?secret=..."
   }
 }
 ```
+
+The Flutter client renders the provisioning URI as a QR code for Google
+Authenticator and also displays `secret` as a manual setup fallback.
 
 Activation remains pending until `POST /auth/2fa/confirm` receives a valid
 `{"code":"123456"}`. The signed-in user response should then include
@@ -190,8 +192,8 @@ When 2FA is active, require a current authentication code as well:
 
 Laravel must validate the password and OTP server-side, revoke active sessions,
 and apply the application's data-retention or cascade policy when deleting the
-account. Never place secrets, passwords, OTPs, or recovery codes in URLs or
-logs. Store authenticator secrets encrypted and recovery codes hashed.
+account. Never place secrets, passwords, or OTPs in URLs or logs. Store
+authenticator secrets encrypted. Recovery is managed by technical support.
 
 ## Resource endpoints
 

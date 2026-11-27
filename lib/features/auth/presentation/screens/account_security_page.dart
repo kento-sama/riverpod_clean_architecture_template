@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:qr_flutter/qr_flutter.dart';
 import 'package:clean_riverpod/core/presentation/app_back_button.dart';
 import 'package:clean_riverpod/core/presentation/error_message.dart';
 import 'package:clean_riverpod/core/presentation/responsive_layout.dart';
@@ -88,7 +89,30 @@ class _AccountSecurityPageState extends ConsumerState<AccountSecurityPage> {
             ),
             if (_setup != null) ...[
               const SizedBox(height: 20),
-              const Text('1. Add this secret to your authenticator app.'),
+              const Text(
+                '1. Scan this QR code with Google Authenticator.',
+                style: TextStyle(fontWeight: FontWeight.w600),
+              ),
+              const SizedBox(height: 12),
+              // The provisioning URI is encoded in the QR so Google
+              // Authenticator receives the issuer, account, and secret.
+              Center(
+                child: Container(
+                  padding: const EdgeInsets.all(12),
+                  color: Colors.white,
+                  child: QrImageView(
+                    data: _setup!.provisioningUri,
+                    size: 220,
+                    gapless: true,
+                    backgroundColor: Colors.white,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 16),
+              const Text(
+                'Or enter this secret manually:',
+                style: TextStyle(fontWeight: FontWeight.w600),
+              ),
               const SizedBox(height: 8),
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -101,21 +125,6 @@ class _AccountSecurityPageState extends ConsumerState<AccountSecurityPage> {
                   ),
                 ],
               ),
-              const SizedBox(height: 8),
-              ExpansionTile(
-                tilePadding: EdgeInsets.zero,
-                title: const Text('Authenticator setup URI'),
-                children: [SelectableText(_setup!.provisioningUri)],
-              ),
-              if (_setup!.recoveryCodes.isNotEmpty) ...[
-                const SizedBox(height: 8),
-                Text(
-                  'Save these recovery codes in a secure place:',
-                  style: Theme.of(context).textTheme.titleSmall,
-                ),
-                const SizedBox(height: 4),
-                for (final code in _setup!.recoveryCodes) SelectableText(code),
-              ],
               const SizedBox(height: 16),
               const Text('2. Enter a code to finish activation.'),
               const SizedBox(height: 8),
