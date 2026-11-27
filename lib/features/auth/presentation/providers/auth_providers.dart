@@ -5,6 +5,8 @@ import 'package:clean_riverpod/features/auth/data/repositories/auth_repository_i
 import 'package:clean_riverpod/features/auth/domain/repositories/auth_repository.dart';
 import 'package:clean_riverpod/features/auth/domain/usecases/auth_use_cases.dart';
 import 'package:clean_riverpod/features/auth/domain/entities/auth_user.dart';
+import 'package:clean_riverpod/features/auth/domain/entities/auth_login_result.dart';
+import 'package:clean_riverpod/features/auth/domain/entities/two_factor_setup.dart';
 
 final authRemoteDataSourceProvider = Provider<AuthRemoteDataSource>(
   (ref) => AuthRemoteDataSource(ref.watch(dioProvider)),
@@ -29,9 +31,14 @@ final signupProvider = Provider<Signup>(
 final logoutProvider = Provider<Logout>(
   (ref) => Logout(ref.watch(authRepositoryProvider)),
 );
+final completeTwoFactorLoginProvider = Provider<CompleteTwoFactorLogin>(
+  (ref) => CompleteTwoFactorLogin(ref.watch(authRepositoryProvider)),
+);
 
 /// AsyncNotifier represents the session lifecycle for the whole application.
 /// Its AsyncValue also gives routing and forms a shared loading/error state.
+/// A loading state disables repeated actions; AsyncData holds a user or null;
+/// AsyncError retains the failure until the next login or signup attempt.
 final authControllerProvider = AsyncNotifierProvider<AuthController, AuthUser?>(
   AuthController.new,
 );
@@ -41,10 +48,27 @@ class AuthController extends AsyncNotifier<AuthUser?> {
   // Restore a saved session once when the notifier is first created.
   Future<AuthUser?> build() => ref.read(restoreSessionProvider)();
 
-  Future<void> login(String email, String password) async {
+  Future<AuthLoginResult> login(String email, String password) async {
     state = const AsyncLoading();
     try {
-      state = AsyncData(await ref.read(loginProvider)(email, password));
+      final result = await ref.read(loginProvider)(email, password);
+      state = AsyncData(result.user);
+      return result;
+    } catch (error, stackTrace) {
+      state = AsyncError(error, stackTrace);
+      rethrow;
+    }
+  }
+
+  Future<void> completeTwoFactorLogin(
+    String challengeToken,
+    String code,
+  ) async {
+    state = const AsyncLoading();
+    try {
+      state = AsyncData(
+        await ref.read(completeTwoFactorLoginProvider)(challengeToken, code),
+      );
     } catch (error, stackTrace) {
       state = AsyncError(error, stackTrace);
       rethrow;
@@ -77,5 +101,32 @@ class AuthController extends AsyncNotifier<AuthUser?> {
     } finally {
       state = const AsyncData(null);
     }
+  }
+
+  Future<TwoFactorSetup> beginTwoFactorSetup() =>
+      BeginTwoFactorSetup(ref.read(authRepositoryProvider))();
+
+  Future<void> confirmTwoFactorSetup(String code) async {
+    await ConfirmTwoFactorSetup(ref.read(authRepositoryProvider))(code);
+    state = AsyncData(await ref.read(restoreSessionProvider)());
+  }
+
+  Future<void> disableTwoFactor({
+    required String password,
+    required String code,
+  }) async {
+    await DisableTwoFactor(ref.read(authRepositoryProvider))(
+      password: password,
+      code: code,
+    );
+    state = AsyncData(await ref.read(restoreSessionProvider)());
+  }
+
+  Future<void> deleteAccount({required String password, String? code}) async {
+    await DeleteAccount(ref.read(authRepositoryProvider))(
+      password: password,
+      code: code,
+    );
+    state = const AsyncData(null);
   }
 }

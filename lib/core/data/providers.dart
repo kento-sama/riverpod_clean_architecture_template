@@ -6,6 +6,7 @@ import 'package:clean_riverpod/core/data/token_storage.dart';
 import 'package:clean_riverpod/core/data/token_refresh_interceptor.dart';
 
 final tokenStorageProvider = Provider<TokenStorage>(
+  // Provider<T> is a lazily-created, replaceable dependency container.
   (ref) => const TokenStorage(FlutterSecureStorage()),
 );
 
@@ -40,4 +41,3 @@ final dioProvider = Provider<Dio>((ref) {
   });
   return dio;
 });
-

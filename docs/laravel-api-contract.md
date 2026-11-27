@@ -30,6 +30,11 @@ requests should return 401. The UI reads `message` directly when present.
 | `POST` | `/auth/refresh` | Refresh token | Rotate the token pair |
 | `GET` | `/auth/me` | Access token | Return the signed-in user |
 | `POST` | `/auth/logout` | Access token | Revoke the current session |
+| `POST` | `/auth/2fa/challenge` | Public with challenge token | Complete a 2FA login |
+| `POST` | `/auth/2fa/setup` | Access token | Begin 2FA activation |
+| `POST` | `/auth/2fa/confirm` | Access token | Confirm and activate 2FA |
+| `DELETE` | `/auth/2fa` | Access token | Deactivate 2FA |
+| `DELETE` | `/auth/me` | Access token | Delete the signed-in account |
 
 Login body:
 
@@ -119,6 +124,74 @@ token. On a protected 401, the client:
 
 The app clears the stored pair if the refresh returns 401 or 403, if no refresh
 token exists, or if the refresh response omits either token.
+
+## Two-factor authentication
+
+For a user with 2FA enabled, `/auth/login` must not issue access or refresh
+tokens. Instead, return a short-lived, single-use challenge:
+
+```json
+{
+  "data": {
+    "two_factor_required": true,
+    "challenge_token": "short-lived-opaque-challenge"
+  }
+}
+```
+
+The client completes the login with:
+
+```json
+POST /auth/2fa/challenge
+{
+  "challenge_token": "short-lived-opaque-challenge",
+  "code": "123456"
+}
+```
+
+A successful response uses the normal login token and user envelope. The API
+must expire challenge tokens and reject reuse.
+
+Authenticated users begin activation with `POST /auth/2fa/setup`. It returns:
+
+```json
+{
+  "data": {
+    "secret": "BASE32-AUTHENTICATOR-SECRET",
+    "provisioning_uri": "otpauth://totp/Example:user@example.test?secret=...",
+    "recovery_codes": ["single-use-code-1", "single-use-code-2"]
+  }
+}
+```
+
+Activation remains pending until `POST /auth/2fa/confirm` receives a valid
+`{"code":"123456"}`. The signed-in user response should then include
+`"two_factor_enabled": true`. The client also recognizes a non-null
+`two_factor_confirmed_at` value for compatibility.
+
+Deactivation uses `DELETE /auth/2fa` with:
+
+```json
+{
+  "password": "current-password",
+  "code": "123456"
+}
+```
+
+Account deletion uses `DELETE /auth/me` and requires the current password.
+When 2FA is active, require a current authentication code as well:
+
+```json
+{
+  "password": "current-password",
+  "code": "123456"
+}
+```
+
+Laravel must validate the password and OTP server-side, revoke active sessions,
+and apply the application's data-retention or cascade policy when deleting the
+account. Never place secrets, passwords, OTPs, or recovery codes in URLs or
+logs. Store authenticator secrets encrypted and recovery codes hashed.
 
 ## Resource endpoints
 

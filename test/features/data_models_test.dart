@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:clean_riverpod/features/auth/data/models/auth_user_model.dart';
+import 'package:clean_riverpod/features/auth/data/models/two_factor_setup_model.dart';
 import 'package:clean_riverpod/features/permissions/data/models/permission_model.dart';
 import 'package:clean_riverpod/features/roles/data/models/role_model.dart';
 import 'package:clean_riverpod/features/users/data/models/user_model.dart';
@@ -77,6 +78,39 @@ void main() {
       });
 
       expect(model.canAccess('users.delete'), isTrue);
+    });
+
+    test('AuthUserModel reads the 2FA status', () {
+      final model = AuthUserModel.fromJson({
+        'id': 1,
+        'name': 'Example User',
+        'email': 'user@example.com',
+        'permissions': [],
+        'roles': [],
+        'two_factor_enabled': true,
+      });
+
+      expect(model.twoFactorEnabled, isTrue);
+    });
+
+    test('TwoFactorSetupModel maps activation details', () {
+      final model = TwoFactorSetupModel.fromJson({
+        'secret': 'JBSWY3DPEHPK3PXP',
+        'provisioning_uri':
+            'otpauth://totp/Example:user@example.test?secret=ABC',
+        'recovery_codes': ['code-one', 'code-two'],
+      });
+
+      expect(model.secret, 'JBSWY3DPEHPK3PXP');
+      expect(model.provisioningUri, startsWith('otpauth://totp/'));
+      expect(model.recoveryCodes, ['code-one', 'code-two']);
+    });
+
+    test('TwoFactorSetupModel rejects an incomplete setup response', () {
+      expect(
+        () => TwoFactorSetupModel.fromJson({'secret': 'JBSWY3DPEHPK3PXP'}),
+        throwsFormatException,
+      );
     });
   });
 }

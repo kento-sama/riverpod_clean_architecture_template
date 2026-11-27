@@ -9,6 +9,7 @@ import 'package:clean_riverpod/features/auth/domain/entities/auth_user.dart';
 import 'package:clean_riverpod/features/auth/presentation/providers/auth_providers.dart';
 
 class DashboardPage extends ConsumerWidget {
+  // The dashboard is a consumer because it reads and acts on shared auth state.
   const DashboardPage({super.key});
 
   @override
@@ -22,6 +23,11 @@ class DashboardPage extends ConsumerWidget {
       appBar: AppBar(
         title: const Text('Dashboard'),
         actions: [
+          IconButton(
+            tooltip: 'My account',
+            icon: const Icon(Icons.account_circle_outlined),
+            onPressed: () => context.push('/account'),
+          ),
           IconButton(
             tooltip: 'Sign out',
             icon: const Icon(Icons.logout),

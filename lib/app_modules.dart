@@ -7,8 +7,4 @@ import 'package:clean_riverpod/features/users/user_feature.dart';
 ///
 /// Adding, removing, or replacing a feature belongs here; feature-specific
 /// behavior remains inside that feature.
-const appModules = <AppFeature>[
-  userFeature,
-  roleFeature,
-  permissionFeature,
-];
+const appModules = <AppFeature>[userFeature, roleFeature, permissionFeature];

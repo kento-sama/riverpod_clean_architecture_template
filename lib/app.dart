@@ -9,6 +9,8 @@ class App extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     // Watching the provider lets the shell rebuild if the router is replaced.
+    // The router and MaterialApp form the presentation shell, while feature
+    // widgets remain responsible only for their own UI and state.
     final router = ref.watch(appRouterProvider);
     return MaterialApp.router(
       title: 'Riverpod Clean Architecture Template',

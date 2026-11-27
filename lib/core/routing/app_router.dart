@@ -4,6 +4,8 @@ import 'package:go_router/go_router.dart';
 import 'package:clean_riverpod/app_modules.dart';
 import 'package:clean_riverpod/features/auth/presentation/screens/auth_page.dart';
 import 'package:clean_riverpod/features/auth/presentation/providers/auth_providers.dart';
+import 'package:clean_riverpod/features/auth/presentation/screens/account_security_page.dart';
+import 'package:clean_riverpod/features/auth/presentation/screens/account_page.dart';
 import 'package:clean_riverpod/features/dashboard/presentation/screens/dashboard_page.dart';
 import 'package:clean_riverpod/features/users/domain/entities/user.dart';
 import 'package:clean_riverpod/features/users/presentation/screens/user_form_page.dart';
@@ -19,6 +21,8 @@ final appRouterProvider = Provider<GoRouter>((ref) {
   final router = GoRouter(
     initialLocation: '/dashboard',
     redirect: (context, state) {
+      // Redirect rules centralize authentication and authorization. They are
+      // presentation guardrails, not a replacement for Laravel permissions.
       final auth = ref.read(authControllerProvider);
       final user = auth.value;
       final path = state.matchedLocation;
@@ -54,6 +58,11 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         builder: (_, _) => const AuthPage(isSignup: true),
       ),
       GoRoute(path: '/dashboard', builder: (_, _) => const DashboardPage()),
+      GoRoute(path: '/account', builder: (_, _) => const AccountPage()),
+      GoRoute(
+        path: '/account/security',
+        builder: (_, _) => const AccountSecurityPage(),
+      ),
       // Register module routes from the same feature list used by the UI.
       for (final feature in appModules)
         GoRoute(path: feature.path, builder: (_, _) => feature.pageBuilder()),

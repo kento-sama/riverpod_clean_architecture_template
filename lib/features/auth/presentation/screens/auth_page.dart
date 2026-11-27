@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:clean_riverpod/core/presentation/error_message.dart';
@@ -15,16 +16,21 @@ class AuthPage extends ConsumerStatefulWidget {
 }
 
 class _AuthPageState extends ConsumerState<AuthPage> {
+  // Controllers give TextFields mutable text, while Riverpod holds the shared
+  // authenticated session outside this widget.
   final _formKey = GlobalKey<FormState>();
   final _name = TextEditingController();
   final _email = TextEditingController();
   final _password = TextEditingController();
+  final _otp = TextEditingController();
+  String? _challengeToken;
 
   @override
   void dispose() {
     _name.dispose();
     _email.dispose();
     _password.dispose();
+    _otp.dispose();
     super.dispose();
   }
 
@@ -107,7 +113,11 @@ class _AuthPageState extends ConsumerState<AuthPage> {
           ),
           const SizedBox(height: 12),
           Text(
-            widget.isSignup ? 'Create account' : 'Sign in',
+            _challengeToken != null
+                ? 'Two-factor authentication'
+                : widget.isSignup
+                ? 'Create account'
+                : 'Sign in',
             textAlign: TextAlign.center,
             style: Theme.of(context).textTheme.headlineSmall,
           ),
@@ -119,43 +129,70 @@ class _AuthPageState extends ConsumerState<AuthPage> {
             ),
             const SizedBox(height: 12),
           ],
-          if (widget.isSignup) ...[
+          if (_challengeToken != null) ...[
+            Text(
+              'Enter the six-digit code from your authenticator app.',
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 16),
             TextFormField(
-              controller: _name,
+              controller: _otp,
+              autofocus: true,
+              keyboardType: TextInputType.number,
+              textInputAction: TextInputAction.done,
+              inputFormatters: [
+                FilteringTextInputFormatter.digitsOnly,
+                LengthLimitingTextInputFormatter(8),
+              ],
               decoration: const InputDecoration(
-                labelText: 'Name',
+                labelText: 'Authentication code',
+                border: OutlineInputBorder(),
+              ),
+              validator: (value) => value == null || value.trim().length < 6
+                  ? 'Enter a valid authentication code'
+                  : null,
+              onFieldSubmitted: (_) => busy ? null : _submit(),
+            ),
+            const SizedBox(height: 20),
+          ] else ...[
+            if (widget.isSignup) ...[
+              TextFormField(
+                controller: _name,
+                decoration: const InputDecoration(
+                  labelText: 'Name',
+                  border: OutlineInputBorder(),
+                ),
+                validator: _required,
+              ),
+              const SizedBox(height: 12),
+            ],
+            TextFormField(
+              controller: _email,
+              keyboardType: TextInputType.emailAddress,
+              decoration: const InputDecoration(
+                labelText: 'Email',
+                border: OutlineInputBorder(),
+              ),
+              validator: (value) {
+                if (value == null || value.trim().isEmpty) {
+                  return 'Email is required';
+                }
+                if (!value.contains('@')) return 'Enter a valid email';
+                return null;
+              },
+            ),
+            const SizedBox(height: 12),
+            TextFormField(
+              controller: _password,
+              obscureText: true,
+              decoration: const InputDecoration(
+                labelText: 'Password',
                 border: OutlineInputBorder(),
               ),
               validator: _required,
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 20),
           ],
-          TextFormField(
-            controller: _email,
-            keyboardType: TextInputType.emailAddress,
-            decoration: const InputDecoration(
-              labelText: 'Email',
-              border: OutlineInputBorder(),
-            ),
-            validator: (value) {
-              if (value == null || value.trim().isEmpty) {
-                return 'Email is required';
-              }
-              if (!value.contains('@')) return 'Enter a valid email';
-              return null;
-            },
-          ),
-          const SizedBox(height: 12),
-          TextFormField(
-            controller: _password,
-            obscureText: true,
-            decoration: const InputDecoration(
-              labelText: 'Password',
-              border: OutlineInputBorder(),
-            ),
-            validator: _required,
-          ),
-          const SizedBox(height: 20),
           FilledButton(
             onPressed: busy ? null : _submit,
             child: busy
@@ -164,18 +201,35 @@ class _AuthPageState extends ConsumerState<AuthPage> {
                     height: 20,
                     child: CircularProgressIndicator(strokeWidth: 2),
                   )
-                : Text(widget.isSignup ? 'Sign up' : 'Sign in'),
+                : Text(
+                    _challengeToken != null
+                        ? 'Verify code'
+                        : widget.isSignup
+                        ? 'Sign up'
+                        : 'Sign in',
+                  ),
           ),
-          TextButton(
-            onPressed: busy
-                ? null
-                : () => context.go(widget.isSignup ? '/login' : '/signup'),
-            child: Text(
-              widget.isSignup
-                  ? 'Already have an account? Sign in'
-                  : 'New here? Create an account',
+          if (_challengeToken != null)
+            TextButton(
+              onPressed: busy
+                  ? null
+                  : () => setState(() {
+                      _challengeToken = null;
+                      _otp.clear();
+                    }),
+              child: const Text('Use different credentials'),
             ),
-          ),
+          if (_challengeToken == null)
+            TextButton(
+              onPressed: busy
+                  ? null
+                  : () => context.go(widget.isSignup ? '/login' : '/signup'),
+              child: Text(
+                widget.isSignup
+                    ? 'Already have an account? Sign in'
+                    : 'New here? Create an account',
+              ),
+            ),
           const SizedBox(height: 8),
           Text(
             'Authentication and permission checks are handled by '
@@ -196,14 +250,30 @@ class _AuthPageState extends ConsumerState<AuthPage> {
     if (!_formKey.currentState!.validate()) return;
     final controller = ref.read(authControllerProvider.notifier);
     try {
-      if (widget.isSignup) {
+      if (_challengeToken != null) {
+        await controller.completeTwoFactorLogin(
+          _challengeToken!,
+          _otp.text.trim(),
+        );
+      } else if (widget.isSignup) {
         await controller.signup(
           name: _name.text.trim(),
           email: _email.text.trim(),
           password: _password.text,
         );
       } else {
-        await controller.login(_email.text.trim(), _password.text);
+        final result = await controller.login(
+          _email.text.trim(),
+          _password.text,
+        );
+        if (result.requiresTwoFactor) {
+          if (!mounted) return;
+          setState(() {
+            _challengeToken = result.challengeToken;
+            _otp.clear();
+          });
+          return;
+        }
       }
       // A successful auth action updates the shared session state; go to the
       // signed-in landing page only while this page is still mounted.
