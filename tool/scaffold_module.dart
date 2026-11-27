@@ -22,11 +22,8 @@ void main(List<String> arguments) {
       return;
     }
     final words = name.split('_');
-    final className = words
-        .map((word) => '${word[0].toUpperCase()}${word.substring(1)}')
-        .join();
     final variableName =
-        '${words.first}${className.substring(words.first.length)}';
+        '${words.first}${words.skip(1).map((word) => '${word[0].toUpperCase()}${word.substring(1)}').join()}';
     stdout.writeln(
       'Created module: lib${Platform.pathSeparator}features'
       '${Platform.pathSeparator}$name',
@@ -66,11 +63,13 @@ void scaffoldModule(Directory root, String name) {
   }
 
   final words = name.split('_');
-  final className = words
+  final singular = _singularSnakeCase(name);
+  final singularWords = singular.split('_');
+  final className = singularWords
       .map((word) => '${word[0].toUpperCase()}${word.substring(1)}')
       .join();
   final variableName =
-      '${words.first}${className.substring(words.first.length)}';
+      '${words.first}${words.skip(1).map((word) => '${word[0].toUpperCase()}${word.substring(1)}').join()}';
   final title = words
       .map((word) => '${word[0].toUpperCase()}${word.substring(1)}')
       .join(' ');
@@ -78,44 +77,45 @@ void scaffoldModule(Directory root, String name) {
   final packageName = _readPackageName(pubspec);
   final replacements = {
     '__snake__': name,
+    '__singular__': singular,
     '__camel__': variableName,
     '__pascal__': className,
     '__title__': title,
     '__package__': packageName,
   };
   final templates = <String, String>{
-    'config.dart.tmpl': '${name}_config.dart',
-    'feature.dart.tmpl': '${name}_feature.dart',
+    'config.dart.tmpl': '${singular}_config.dart',
+    'feature.dart.tmpl': '${singular}_feature.dart',
     'entity.dart.tmpl':
         'domain$separator'
-        'entities$separator$name.dart',
+        'entities$separator$singular.dart',
     'repository.dart.tmpl':
         'domain$separator'
-        'repositories$separator${name}_repository.dart',
+        'repositories$separator${singular}_repository.dart',
     'use_cases.dart.tmpl':
         'domain$separator'
-        'usecases$separator${name}_use_cases.dart',
+        'usecases$separator${singular}_use_cases.dart',
     'model.dart.tmpl':
         'data$separator'
-        'models$separator${name}_model.dart',
+        'models$separator${singular}_model.dart',
     'api.dart.tmpl':
         'data$separator'
-        'datasources$separator${name}_remote_data_source.dart',
+        'datasources$separator${singular}_remote_data_source.dart',
     'repository_impl.dart.tmpl':
         'data$separator'
-        'repositories$separator${name}_repository_impl.dart',
+        'repositories$separator${singular}_repository_impl.dart',
     'providers.dart.tmpl':
         'presentation$separator'
-        'providers$separator${name}_providers.dart',
+        'providers$separator${singular}_providers.dart',
     'page.dart.tmpl':
         'presentation$separator'
-        'screens$separator${name}_page.dart',
+        'screens$separator${singular}_page.dart',
     'form_page.dart.tmpl':
         'presentation$separator'
-        'screens$separator${name}_form_page.dart',
+        'screens$separator${singular}_form_page.dart',
     'actions_widget.dart.tmpl':
         'presentation$separator'
-        'widgets$separator${name}_actions.dart',
+        'widgets$separator${singular}_actions.dart',
   };
 
   final rendered = <String, String>{};
@@ -163,12 +163,44 @@ void scaffoldModule(Directory root, String name) {
   }
 }
 
+String _singularSnakeCase(String name) {
+  final segments = name.split('_');
+  if (segments.isEmpty) return name;
+
+  final irregular = <String, String>{
+    'data': 'data',
+    'news': 'news',
+    'people': 'person',
+    'children': 'child',
+    'men': 'man',
+    'women': 'woman',
+  };
+  var last = segments.last;
+  if (irregular.containsKey(last)) {
+    last = irregular[last]!;
+  } else if (last.endsWith('ies') && last.length > 3) {
+    last = '${last.substring(0, last.length - 3)}y';
+  } else if (last.endsWith('sses') ||
+      last.endsWith('xes') ||
+      last.endsWith('zes') ||
+      last.endsWith('ches') ||
+      last.endsWith('shes') ||
+      last.endsWith('ses')) {
+    last = last.substring(0, last.length - 2);
+  } else if (last.endsWith('s') && !last.endsWith('ss')) {
+    last = last.substring(0, last.length - 1);
+  }
+  segments[segments.length - 1] = last;
+  return segments.join('_');
+}
+
 String _readPackageName(File pubspec) {
   if (!pubspec.existsSync()) {
     throw FileSystemException('pubspec.yaml was not found', pubspec.path);
   }
   for (final line in pubspec.readAsLinesSync()) {
-    final match = RegExp(r'^name:\s*([a-z][a-z0-9_]*)').firstMatch(line);
+    final match = RegExp(r'^name:\s*["\x27]?([a-z][a-z0-9_]*)["\x27]?')
+        .firstMatch(line);
     if (match != null) return match.group(1)!;
   }
   throw const FormatException(
