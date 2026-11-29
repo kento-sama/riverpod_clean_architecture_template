@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:clean_riverpod/core/data/providers.dart';
+import 'package:clean_riverpod/core/domain/entities/paginated_result.dart';
 import 'package:clean_riverpod/features/users/data/datasources/user_remote_data_source.dart';
 import 'package:clean_riverpod/features/users/data/repositories/user_repository_impl.dart';
 import 'package:clean_riverpod/features/users/domain/entities/user.dart';
@@ -11,12 +12,31 @@ final userRepositoryProvider = Provider<UserRepository>(
 );
 
 final userControllerProvider =
-    AsyncNotifierProvider<UserController, List<User>>(UserController.new);
+    AsyncNotifierProvider<UserController, PaginatedResult<User>>(
+      UserController.new,
+    );
 
 /// Owns the user list and refreshes it when user or relationship data changes.
-class UserController extends AsyncNotifier<List<User>> {
+class UserController extends AsyncNotifier<PaginatedResult<User>> {
+  int page = 1;
+  int length = 10;
+
   @override
-  Future<List<User>> build() => LoadUsers(ref.read(userRepositoryProvider))();
+  Future<PaginatedResult<User>> build() =>
+      LoadUsers(ref.read(userRepositoryProvider))(length: length, page: page);
+
+  Future<void> setPageSize(int value) async {
+    if (length == value) return;
+    length = value;
+    page = 1;
+    state = await AsyncValue.guard(build);
+  }
+
+  Future<void> setPage(int value) async {
+    if (page == value) return;
+    page = value;
+    state = await AsyncValue.guard(build);
+  }
 
   Future<void> create(Map<String, Object?> values) async {
     await CreateUser(ref.read(userRepositoryProvider))(values);

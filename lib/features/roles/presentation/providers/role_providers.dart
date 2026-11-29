@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:clean_riverpod/core/data/providers.dart';
+import 'package:clean_riverpod/core/domain/entities/paginated_result.dart';
 import 'package:clean_riverpod/features/roles/data/datasources/role_remote_data_source.dart';
 import 'package:clean_riverpod/features/roles/data/repositories/role_repository_impl.dart';
 import 'package:clean_riverpod/features/roles/domain/entities/role.dart';
@@ -11,12 +12,31 @@ final roleRepositoryProvider = Provider<RoleRepository>(
 );
 
 final roleControllerProvider =
-    AsyncNotifierProvider<RoleController, List<Role>>(RoleController.new);
+    AsyncNotifierProvider<RoleController, PaginatedResult<Role>>(
+      RoleController.new,
+    );
 
 /// Owns the asynchronous role list and exposes API-backed mutations.
-class RoleController extends AsyncNotifier<List<Role>> {
+class RoleController extends AsyncNotifier<PaginatedResult<Role>> {
+  int page = 1;
+  int length = 10;
+
   @override
-  Future<List<Role>> build() => LoadRoles(ref.read(roleRepositoryProvider))();
+  Future<PaginatedResult<Role>> build() =>
+      LoadRoles(ref.read(roleRepositoryProvider))(length: length, page: page);
+
+  Future<void> setPageSize(int value) async {
+    if (length == value) return;
+    length = value;
+    page = 1;
+    state = await AsyncValue.guard(build);
+  }
+
+  Future<void> setPage(int value) async {
+    if (page == value) return;
+    page = value;
+    state = await AsyncValue.guard(build);
+  }
 
   Future<void> create(Map<String, Object?> values) async {
     await CreateRole(ref.read(roleRepositoryProvider))(values);

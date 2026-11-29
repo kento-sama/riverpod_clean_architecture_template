@@ -7,7 +7,7 @@ import 'package:clean_riverpod/features/permissions/presentation/screens/permiss
 const permissionFeature = AppFeature(
   title: permissionTitle,
   path: permissionPath,
-  viewPermission: permissionViewPermission,
+  listPermission: permissionlistPermission,
   icon: Icons.key_outlined,
   pageBuilder: _buildPermissionPage,
 );

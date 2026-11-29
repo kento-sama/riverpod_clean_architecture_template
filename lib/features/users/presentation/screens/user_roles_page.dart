@@ -28,7 +28,7 @@ class _UserRolesPageState extends ConsumerState<UserRolesPage> {
   Widget build(BuildContext context) {
     final currentUser = ref.watch(authControllerProvider).value;
     if (currentUser?.canAccess(userAssignRolesPermission) != true ||
-        currentUser?.canAccess(roleViewPermission) != true) {
+        currentUser?.canAccess(rolelistPermission) != true) {
       return Scaffold(
         appBar: AppBar(
           leading: const AppBackButton(fallback: userPath),
@@ -52,11 +52,11 @@ class _UserRolesPageState extends ConsumerState<UserRolesPage> {
           message: errorMessage(error),
           onRetry: () => ref.invalidate(roleControllerProvider),
         ),
-        data: (items) {
+        data: (page) {
           // Retain assignments that are no longer in the available role list
           // so they can still be removed.
           final names = {
-            ...items.map((role) => role.name),
+            ...page.items.map((role) => role.name),
             ..._selected,
           }.toList()..sort();
           return Column(

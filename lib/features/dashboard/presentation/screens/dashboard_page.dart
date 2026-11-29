@@ -57,10 +57,10 @@ class DashboardPage extends ConsumerWidget {
             ),
             const SizedBox(height: 8),
             for (final feature in appModules)
-              if (user.canAccess(feature.viewPermission))
+              if (user.canAccess(feature.listPermission))
                 _moduleCard(context, feature),
             if (appModules.every(
-              (feature) => !user.canAccess(feature.viewPermission),
+              (feature) => !user.canAccess(feature.listPermission),
             ))
               _noModulesMessage(),
             const SizedBox(height: 16),
@@ -69,7 +69,7 @@ class DashboardPage extends ConsumerWidget {
         ),
         wideBuilder: (context) {
           final modules = appModules
-              .where((feature) => user.canAccess(feature.viewPermission))
+              .where((feature) => user.canAccess(feature.listPermission))
               .toList();
           return ListView(
             padding: const EdgeInsets.all(32),
@@ -125,7 +125,7 @@ class DashboardPage extends ConsumerWidget {
     child: ListTile(
       leading: Icon(feature.icon),
       title: Text(feature.title),
-      subtitle: Text('Requires ${feature.viewPermission}'),
+      subtitle: Text('Requires ${feature.listPermission}'),
       trailing: const Icon(Icons.chevron_right),
       onTap: () => context.go(feature.path),
     ),

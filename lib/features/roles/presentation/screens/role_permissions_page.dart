@@ -29,7 +29,7 @@ class _RolePermissionsPageState extends ConsumerState<RolePermissionsPage> {
   Widget build(BuildContext context) {
     final user = ref.watch(authControllerProvider).value;
     if (user?.canAccess(roleAssignPermissionsPermission) != true ||
-        user?.canAccess(permissionViewPermission) != true) {
+        user?.canAccess(permissionlistPermission) != true) {
       return Scaffold(
         appBar: AppBar(
           leading: const AppBackButton(fallback: rolePath),
@@ -53,11 +53,11 @@ class _RolePermissionsPageState extends ConsumerState<RolePermissionsPage> {
           message: errorMessage(error),
           onRetry: () => ref.invalidate(permissionControllerProvider),
         ),
-        data: (items) {
+        data: (page) {
           // Include already-assigned names even if they are absent from the
           // latest permission catalog, so they can still be revoked.
           final names = {
-            ...items.map((permission) => permission.name),
+            ...page.items.map((permission) => permission.name),
             ..._selected,
           }.toList()..sort();
           return Column(

@@ -29,7 +29,7 @@ class _UserPermissionsPageState extends ConsumerState<UserPermissionsPage> {
   Widget build(BuildContext context) {
     final currentUser = ref.watch(authControllerProvider).value;
     if (currentUser?.canAccess(userAssignPermissionsPermission) != true ||
-        currentUser?.canAccess(permissionViewPermission) != true) {
+        currentUser?.canAccess(permissionlistPermission) != true) {
       return Scaffold(
         appBar: AppBar(
           leading: const AppBackButton(fallback: userPath),
@@ -53,11 +53,11 @@ class _UserPermissionsPageState extends ConsumerState<UserPermissionsPage> {
           message: errorMessage(error),
           onRetry: () => ref.invalidate(permissionControllerProvider),
         ),
-        data: (items) {
+        data: (page) {
           // Keep existing assignments visible even if the catalog has changed,
           // allowing an administrator to remove stale grants.
           final names = {
-            ...items.map((permission) => permission.name),
+            ...page.items.map((permission) => permission.name),
             ..._selected,
           }.toList()..sort();
           return Column(

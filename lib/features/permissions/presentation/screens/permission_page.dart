@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:clean_riverpod/core/presentation/error_message.dart';
 import 'package:clean_riverpod/core/presentation/app_back_button.dart';
 import 'package:clean_riverpod/core/presentation/responsive_layout.dart';
+import 'package:clean_riverpod/core/presentation/pagination_bar.dart';
 import 'package:clean_riverpod/features/auth/presentation/providers/auth_providers.dart';
 import 'package:clean_riverpod/features/permissions/domain/entities/permission.dart';
 import 'package:clean_riverpod/features/permissions/permission_config.dart';
@@ -14,125 +15,156 @@ class PermissionPage extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final permissions = ref.watch(permissionControllerProvider);
+    final page = ref.watch(permissionControllerProvider);
     final user = ref.watch(authControllerProvider).value;
     return Scaffold(
       appBar: AppBar(
         leading: const AppBackButton(fallback: '/dashboard'),
         title: const Text(permissionTitle),
       ),
-      body: permissions.when(
+      body: page.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (error, _) => _PermissionLoadError(
           message: errorMessage(error),
           onRetry: () => ref.invalidate(permissionControllerProvider),
         ),
-        data: (items) => items.isEmpty
-            ? const Center(child: Text('No permissions yet.'))
-            : ResponsiveLayout(
-                mobileBuilder: (context) => ListView.separated(
-                  padding: const EdgeInsets.all(16),
-                  itemCount: items.length,
-                  separatorBuilder: (_, _) => const SizedBox(height: 8),
-                  itemBuilder: (context, index) {
-                    final permission = items[index];
-                    return Card(
-                      child: ListTile(
-                        title: Text(permission.name),
-                        subtitle: permission.guardName.isEmpty
-                            ? null
-                            : Text(permission.guardName),
-                        trailing: Wrap(
-                          children: [
-                            if (user?.canAccess(permissionUpdatePermission) ??
-                                false)
-                              IconButton(
-                                tooltip: 'Edit permission',
-                                icon: const Icon(Icons.edit_outlined),
-                                onPressed: () => _edit(context, permission),
-                              ),
-                            if (user?.canAccess(permissionDeletePermission) ??
-                                false)
-                              IconButton(
-                                tooltip: 'Delete permission',
-                                icon: const Icon(Icons.delete_outline),
-                                onPressed: () =>
-                                    _delete(context, ref, permission),
-                              ),
-                          ],
-                        ),
-                      ),
-                    );
-                  },
-                ),
-                wideBuilder: (context) => SingleChildScrollView(
-                  padding: const EdgeInsets.all(24),
-                  child: Center(
-                    child: SingleChildScrollView(
-                      scrollDirection: Axis.horizontal,
-                      child: DataTable(
-                        columns: const [
-                          DataColumn(label: Text('Name')),
-                          DataColumn(label: Text('Guard')),
-                          DataColumn(label: Text('Actions')),
-                        ],
-                        rows: items
-                            .map(
-                              (permission) => DataRow(
-                                cells: [
-                                  DataCell(Text(permission.name)),
-                                  DataCell(Text(permission.guardName)),
-                                  DataCell(
-                                    Row(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        if (user?.canAccess(
-                                              permissionUpdatePermission,
-                                            ) ??
-                                            false)
-                                          IconButton(
-                                            tooltip: 'Edit permission',
-                                            icon: const Icon(
-                                              Icons.edit_outlined,
-                                            ),
-                                            onPressed: () =>
-                                                _edit(context, permission),
-                                          ),
-                                        if (user?.canAccess(
-                                              permissionDeletePermission,
-                                            ) ??
-                                            false)
-                                          IconButton(
-                                            tooltip: 'Delete permission',
-                                            icon: const Icon(
-                                              Icons.delete_outline,
-                                            ),
-                                            onPressed: () => _delete(
-                                              context,
-                                              ref,
-                                              permission,
-                                            ),
-                                          ),
-                                      ],
+        data: (page) => Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(24, 16, 24, 0),
+              child: Row(
+                children: [
+                  const Spacer(),
+                  if (user?.canAccess(permissionCreatePermission) ?? false)
+                    FilledButton.icon(
+                      onPressed: () => _edit(context, null),
+                      icon: const Icon(Icons.add),
+                      label: const Text('Create'),
+                    ),
+                ],
+              ),
+            ),
+            Expanded(
+              child: page.items.isEmpty
+                  ? const Center(child: Text('No permissions yet.'))
+                  : ResponsiveLayout(
+                      mobileBuilder: (context) => ListView.separated(
+                        padding: const EdgeInsets.all(16),
+                        itemCount: page.items.length,
+                        separatorBuilder: (_, _) => const SizedBox(height: 8),
+                        itemBuilder: (context, index) {
+                          final permission = page.items[index];
+                          return Card(
+                            child: ListTile(
+                              title: Text(permission.name),
+                              subtitle: permission.guardName.isEmpty
+                                  ? null
+                                  : Text(permission.guardName),
+                              trailing: Wrap(
+                                children: [
+                                  if (user?.canAccess(
+                                        permissionUpdatePermission,
+                                      ) ??
+                                      false)
+                                    IconButton(
+                                      tooltip: 'Edit permission',
+                                      icon: const Icon(Icons.edit_outlined),
+                                      onPressed: () =>
+                                          _edit(context, permission),
                                     ),
-                                  ),
+                                  if (user?.canAccess(
+                                        permissionDeletePermission,
+                                      ) ??
+                                      false)
+                                    IconButton(
+                                      tooltip: 'Delete permission',
+                                      icon: const Icon(Icons.delete_outline),
+                                      onPressed: () =>
+                                          _delete(context, ref, permission),
+                                    ),
                                 ],
                               ),
-                            )
-                            .toList(),
+                            ),
+                          );
+                        },
+                      ),
+                      wideBuilder: (context) => SingleChildScrollView(
+                        padding: const EdgeInsets.all(24),
+                        child: Center(
+                          child: SingleChildScrollView(
+                            scrollDirection: Axis.horizontal,
+                            child: DataTable(
+                              columns: const [
+                                DataColumn(label: Text('Name')),
+                                DataColumn(label: Text('Guard')),
+                                DataColumn(label: Text('Actions')),
+                              ],
+                              rows: page.items
+                                  .map(
+                                    (permission) => DataRow(
+                                      cells: [
+                                        DataCell(Text(permission.name)),
+                                        DataCell(Text(permission.guardName)),
+                                        DataCell(
+                                          Row(
+                                            mainAxisSize: MainAxisSize.min,
+                                            children: [
+                                              if (user?.canAccess(
+                                                    permissionUpdatePermission,
+                                                  ) ??
+                                                  false)
+                                                IconButton(
+                                                  tooltip: 'Edit permission',
+                                                  icon: const Icon(
+                                                    Icons.edit_outlined,
+                                                  ),
+                                                  onPressed: () => _edit(
+                                                    context,
+                                                    permission,
+                                                  ),
+                                                ),
+                                              if (user?.canAccess(
+                                                    permissionDeletePermission,
+                                                  ) ??
+                                                  false)
+                                                IconButton(
+                                                  tooltip: 'Delete permission',
+                                                  icon: const Icon(
+                                                    Icons.delete_outline,
+                                                  ),
+                                                  onPressed: () => _delete(
+                                                    context,
+                                                    ref,
+                                                    permission,
+                                                  ),
+                                                ),
+                                            ],
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  )
+                                  .toList(),
+                            ),
+                          ),
+                        ),
                       ),
                     ),
-                  ),
-                ),
-              ),
+            ),
+            PaginationBar(
+              currentPage: page.currentPage,
+              lastPage: page.lastPage,
+              pageSize: ref.read(permissionControllerProvider.notifier).length,
+              onPageChanged: (value) => ref
+                  .read(permissionControllerProvider.notifier)
+                  .setPage(value),
+              onPageSizeChanged: (value) => ref
+                  .read(permissionControllerProvider.notifier)
+                  .setPageSize(value),
+            ),
+          ],
+        ),
       ),
-      floatingActionButton: user?.canAccess(permissionCreatePermission) ?? false
-          ? FloatingActionButton.extended(
-              onPressed: () => _edit(context, null),
-              icon: const Icon(Icons.add),
-              label: const Text('Create'),
-            )
-          : null,
     );
   }
 

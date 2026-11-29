@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:clean_riverpod/core/presentation/error_message.dart';
 import 'package:clean_riverpod/core/presentation/app_back_button.dart';
 import 'package:clean_riverpod/core/presentation/responsive_layout.dart';
+import 'package:clean_riverpod/core/presentation/pagination_bar.dart';
 import 'package:clean_riverpod/features/auth/domain/entities/auth_user.dart';
 import 'package:clean_riverpod/features/auth/presentation/providers/auth_providers.dart';
 import 'package:clean_riverpod/features/permissions/permission_config.dart';
@@ -17,98 +18,127 @@ class RolePage extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final roles = ref.watch(roleControllerProvider);
+    final page = ref.watch(roleControllerProvider);
     final user = ref.watch(authControllerProvider).value;
     return Scaffold(
       appBar: AppBar(
         leading: const AppBackButton(fallback: '/dashboard'),
         title: const Text(roleTitle),
       ),
-      body: roles.when(
+      body: page.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (error, _) => _RoleLoadError(
           message: errorMessage(error),
           onRetry: () => ref.invalidate(roleControllerProvider),
         ),
-        data: (items) => items.isEmpty
-            ? const Center(child: Text('No roles yet.'))
-            : ResponsiveLayout(
-                mobileBuilder: (context) => ListView.separated(
-                  padding: const EdgeInsets.all(16),
-                  itemCount: items.length,
-                  separatorBuilder: (_, _) => const SizedBox(height: 8),
-                  itemBuilder: (context, index) {
-                    final role = items[index];
-                    return Card(
-                      child: ListTile(
-                        title: Text(role.name),
-                        subtitle: role.permissions.isEmpty
-                            ? null
-                            : Tooltip(
-                                message: role.permissions.join(', '),
-                                child: SizedBox(
-                                  width: 360,
-                                  child: Text(
-                                    role.permissions.join(', '),
-                                    maxLines: 3,
-                                    overflow: TextOverflow.ellipsis,
-                                  ),
-                                ),
-                              ),
-                        trailing: _roleActions(context, ref, user, role),
-                      ),
-                    );
-                  },
-                ),
-                wideBuilder: (context) => SingleChildScrollView(
-                  padding: const EdgeInsets.all(24),
-                  child: Center(
-                    child: SingleChildScrollView(
-                      scrollDirection: Axis.horizontal,
-                      child: DataTable(
-                        columns: const [
-                          DataColumn(label: Text('Role')),
-                          DataColumn(label: Text('Permissions')),
-                          DataColumn(label: Text('Actions')),
-                        ],
-                        rows: items
-                            .map(
-                              (role) => DataRow(
-                                cells: [
-                                  DataCell(Text(role.name)),
-                                  DataCell(
-                                    Tooltip(
+        data: (page) => Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(24, 16, 24, 0),
+              child: Row(
+                children: [
+                  const Spacer(),
+                  if (user?.canAccess(roleCreatePermission) ?? false)
+                    FilledButton.icon(
+                      onPressed: () => _edit(context, null),
+                      icon: const Icon(Icons.add),
+                      label: const Text('Create'),
+                    ),
+                ],
+              ),
+            ),
+            Expanded(
+              child: page.items.isEmpty
+                  ? const Center(child: Text('No roles yet.'))
+                  : ResponsiveLayout(
+                      mobileBuilder: (context) => ListView.separated(
+                        padding: const EdgeInsets.all(16),
+                        itemCount: page.items.length,
+                        separatorBuilder: (_, _) => const SizedBox(height: 8),
+                        itemBuilder: (context, index) {
+                          final role = page.items[index];
+                          return Card(
+                            child: ListTile(
+                              title: Text(role.name),
+                              subtitle: role.permissions.isEmpty
+                                  ? null
+                                  : Tooltip(
                                       message: role.permissions.join(', '),
                                       child: SizedBox(
                                         width: 360,
                                         child: Text(
                                           role.permissions.join(', '),
-                                          maxLines: 2,
+                                          maxLines: 3,
                                           overflow: TextOverflow.ellipsis,
                                         ),
                                       ),
                                     ),
-                                  ),
-                                  DataCell(
-                                    _roleActions(context, ref, user, role),
-                                  ),
-                                ],
-                              ),
-                            )
-                            .toList(),
+                              trailing: _roleActions(context, ref, user, role),
+                            ),
+                          );
+                        },
+                      ),
+                      wideBuilder: (context) => SingleChildScrollView(
+                        padding: const EdgeInsets.all(24),
+                        child: Center(
+                          child: SingleChildScrollView(
+                            scrollDirection: Axis.horizontal,
+                            child: DataTable(
+                              columns: const [
+                                DataColumn(label: Text('Role')),
+                                DataColumn(label: Text('Permissions')),
+                                DataColumn(label: Text('Actions')),
+                              ],
+                              rows: page.items
+                                  .map(
+                                    (role) => DataRow(
+                                      cells: [
+                                        DataCell(Text(role.name)),
+                                        DataCell(
+                                          Tooltip(
+                                            message: role.permissions.join(
+                                              ', ',
+                                            ),
+                                            child: SizedBox(
+                                              width: 360,
+                                              child: Text(
+                                                role.permissions.join(', '),
+                                                maxLines: 2,
+                                                overflow: TextOverflow.ellipsis,
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                        DataCell(
+                                          _roleActions(
+                                            context,
+                                            ref,
+                                            user,
+                                            role,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  )
+                                  .toList(),
+                            ),
+                          ),
+                        ),
                       ),
                     ),
-                  ),
-                ),
-              ),
+            ),
+            PaginationBar(
+              currentPage: page.currentPage,
+              lastPage: page.lastPage,
+              pageSize: ref.read(roleControllerProvider.notifier).length,
+              onPageChanged: (value) =>
+                  ref.read(roleControllerProvider.notifier).setPage(value),
+              onPageSizeChanged: (value) =>
+                  ref.read(roleControllerProvider.notifier).setPageSize(value),
+            ),
+          ],
+        ),
       ),
-      floatingActionButton: user?.canAccess(roleCreatePermission) ?? false
-          ? FloatingActionButton.extended(
-              onPressed: () => _edit(context, null),
-              icon: const Icon(Icons.add),
-              label: const Text('Create'),
-            )
-          : null,
     );
   }
 
@@ -121,7 +151,7 @@ class RolePage extends ConsumerWidget {
     mainAxisSize: MainAxisSize.min,
     children: [
       if ((user?.canAccess(roleAssignPermissionsPermission) ?? false) &&
-          (user?.canAccess(permissionViewPermission) ?? false))
+          (user?.canAccess(permissionlistPermission) ?? false))
         IconButton(
           tooltip: 'Manage role permissions',
           icon: const Icon(Icons.admin_panel_settings),

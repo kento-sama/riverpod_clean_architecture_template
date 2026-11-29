@@ -5,6 +5,7 @@ import 'package:__package__/features/__snake__/data/repositories/__singular___re
 import 'package:__package__/features/__snake__/domain/entities/__singular__.dart';
 import 'package:__package__/features/__snake__/domain/repositories/__singular___repository.dart';
 import 'package:__package__/features/__snake__/domain/usecases/__singular___use_cases.dart';
+import 'package:__package__/core/domain/entities/paginated_result.dart';
 
 final __camel__RepositoryProvider = Provider<__pascal__Repository>(
   (ref) => __pascal__RepositoryImpl(
@@ -13,14 +14,34 @@ final __camel__RepositoryProvider = Provider<__pascal__Repository>(
 );
 
 final __camel__ControllerProvider =
-    AsyncNotifierProvider<__pascal__Controller, List<__pascal__Entity>>(
+    AsyncNotifierProvider<__pascal__Controller, PaginatedResult<__pascal__Entity>>(
       __pascal__Controller.new,
     );
 
-class __pascal__Controller extends AsyncNotifier<List<__pascal__Entity>> {
+class __pascal__Controller
+    extends AsyncNotifier<PaginatedResult<__pascal__Entity>> {
+  int page = 1;
+  int length = 10;
+
   @override
-  Future<List<__pascal__Entity>> build() =>
-      Load__pascal__(ref.read(__camel__RepositoryProvider))();
+  Future<PaginatedResult<__pascal__Entity>> build() =>
+      Load__pascal__(ref.read(__camel__RepositoryProvider))(
+        length: length,
+        page: page,
+      );
+
+  Future<void> setPageSize(int value) async {
+    if (length == value) return;
+    length = value;
+    page = 1;
+    state = await AsyncValue.guard(build);
+  }
+
+  Future<void> setPage(int value) async {
+    if (page == value) return;
+    page = value;
+    state = await AsyncValue.guard(build);
+  }
 
   Future<void> create(String name) async {
     await Create__pascal__(ref.read(__camel__RepositoryProvider))(name);
